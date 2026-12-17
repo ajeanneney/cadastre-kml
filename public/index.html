@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Générer un fichier KML coloré de parcelles cadastrales à importer dans cartes.gouv.fr">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Parcelles cadastrales → KML (cartes.gouv.fr)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; color: #1e1e1e; display: flex; height: 100vh; }
+  aside { width: 420px; min-width: 320px; overflow-y: auto; padding: 1rem; border-right: 1px solid #ddd; background: #f6f6f6; }
+  main { flex: 1; position: relative; }
+  #map { position: absolute; inset: 0; }
+  h1 { font-size: 1.15rem; margin: 0 0 .5rem; color: #000091; }
+  h2 { font-size: .95rem; margin: 1rem 0 .4rem; }
+  textarea { width: 100%; height: 160px; font-family: monospace; font-size: .85rem; }
+  label { display: block; font-size: .85rem; margin: .3rem 0; }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .row label { margin: 0; }
+  input[type=text] { width: 100%; padding: .25rem; }
+  input[type=number] { width: 5rem; }
+  button { background: #000091; color: #fff; border: 0; padding: .5rem .9rem; border-radius: 4px; cursor: pointer; font-size: .9rem; }
+  button:disabled { background: #999; cursor: default; }
+  button.secondary { background: #fff; color: #000091; border: 1px solid #000091; }
+  .hint { font-size: .78rem; color: #555; }
+  #log { font-family: monospace; font-size: .78rem; background: #fff; border: 1px solid #ddd; padding: .4rem; max-height: 180px; overflow-y: auto; white-space: pre-wrap; }
+  .err { color: #c00; } .ok { color: #070; }
+  #legend .item { display: flex; align-items: center; gap: .4rem; font-size: .85rem; margin: .2rem 0; }
+  details { font-size: .82rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Parcelles cadastrales → KML</h1>
+  <p class="hint">Génère un fichier KML coloré à importer dans <a href="https://cartes.gouv.fr" target="_blank" rel="noopener">cartes.gouv.fr</a>, à partir des données ouvertes <a href="https://cadastre.data.gouv.fr/datasets/cadastre-etalab" target="_blank" rel="noopener">Cadastre Etalab</a>.</p>
+
+  <h2>1. Références</h2>
+  <textarea id="input" spellcheck="false" placeholder="712200000A0001&#10;712200000A0096;#ff0000&#10;712200000A0097;Lot nord"></textarea>
+  <div class="row">
+    <label>Fichier CSV : <input type="file" id="csv" accept=".csv,.txt,text/csv,text/plain"></label>
+  </div>
+  <p class="hint">Une parcelle par ligne : <code>ID</code> ou <code>ID;couleur</code> (#rrggbb) ou <code>ID;groupe</code>. Séparateurs <code>;</code> <code>,</code> ou tabulation. Une ligne d'en-tête est ignorée. ID sur 14 caractères : INSEE (5) + préfixe (3) + section (2) + numéro (4).</p>
+
+  <h2>2. Style</h2>
+  <div class="row">
+    <label>Couleur par défaut <input type="color" id="defaultColor" value="#ff0000"></label>
+    <label>Opacité remplissage <input type="number" id="fillOpacity" min="0" max="1" step="0.05" value="0.5"></label>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="sameLine"> Contour de couleur unique</label>
+    <input type="color" id="lineColor" value="#000000">
+    <label>Épaisseur <input type="number" id="lineWidth" min="0" max="10" step="0.5" value="2"></label>
+  </div>
+  <div id="legend"></div>
+
+  <h2>3. Options</h2>
+  <label>Millésime Etalab <input type="text" id="version" value="2026-09-01"></label>
+  <p class="hint">Voir les versions sur <a href="https://cadastre.data.gouv.fr/data/etalab-cadastre/" target="_blank" rel="noopener">cadastre.data.gouv.fr</a> (ou <code>latest</code>).</p>
+  <label>Nom du document <input type="text" id="docName" value="Parcelles"></label>
+
+  <div class="row" style="margin-top:1rem">
+    <button id="btnLoad">Charger &amp; prévisualiser</button>
+    <button id="btnKml" class="secondary" disabled>Télécharger le KML</button>
+  </div>
+
+  <h2>Journal</h2>
+  <div id="log"></div>
+
+  <details>
+    <summary>Importer dans cartes.gouv.fr</summary>
+    <ol>
+      <li>Ouvrir <a href="https://cartes.gouv.fr/cartes" target="_blank" rel="noopener">cartes.gouv.fr/cartes</a>.</li>
+      <li>Dans le menu, choisir <em>Importer des données</em>, puis sélectionner le fichier <code>.kml</code>.</li>
+      <li>Les parcelles s'affichent avec les couleurs et l'ID en libellé. Cliquez sur une parcelle pour voir ses informations.</li>
+    </ol>
+  </details>
+</aside>
+<main><div id="map"></div></main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="cadastre.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
