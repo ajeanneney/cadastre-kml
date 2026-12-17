@@ -68,6 +68,39 @@
         .bindTooltip(it.entry.id).addTo(parcelsLayer);
     });
     if (fit && lastItems.length) map.fitBounds(parcelsLayer.getBounds(), { padding: [20, 20] });
+    renderSurfaces();
+  }
+
+  function renderSurfaces() {
+    const el = $('surfaces');
+    el.innerHTML = '';
+    if (!lastItems.length) return;
+    const s = C.summarize(lastItems);
+    const table = document.createElement('table');
+    const row = (cells, tag) => {
+      const tr = document.createElement('tr');
+      cells.forEach(c => {
+        const td = document.createElement(tag || 'td');
+        if (c instanceof Node) td.appendChild(c); else td.textContent = c;
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    };
+    row(['', 'Groupe / couleur', 'Parcelles', 'Surface'], 'th');
+    s.groups.forEach(g => {
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = g.color;
+      row([sw, g.labels.join(', '), g.count, C.formatHa(g.m2) + (g.missing ? ' *' : '')]);
+    });
+    row(['', 'Total', s.count, C.formatHa(s.m2) + (s.missing ? ' *' : '')], 'th');
+    el.appendChild(table);
+    if (s.missing) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = `* ${s.missing} parcelle(s) sans contenance cadastrale, non comptée(s).`;
+      el.appendChild(p);
+    }
   }
 
   function getCommune(version, insee) {

@@ -28,6 +28,10 @@
   #log { font-family: monospace; font-size: .78rem; background: #fff; border: 1px solid #ddd; padding: .4rem; max-height: 180px; overflow-y: auto; white-space: pre-wrap; }
   .err { color: #c00; } .ok { color: #070; }
   #legend .item { display: flex; align-items: center; gap: .4rem; font-size: .85rem; margin: .2rem 0; }
+  #surfaces table { width: 100%; border-collapse: collapse; font-size: .82rem; background: #fff; }
+  #surfaces th, #surfaces td { border: 1px solid #ddd; padding: .2rem .35rem; text-align: left; }
+  #surfaces td:nth-child(3), #surfaces td:nth-child(4), #surfaces th:nth-child(3), #surfaces th:nth-child(4) { text-align: right; white-space: nowrap; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #555; vertical-align: middle; }
   details { font-size: .82rem; margin-top: 1rem; }
 </style>
 </head>
@@ -64,6 +68,9 @@
     <button id="btnLoad">Charger &amp; prévisualiser</button>
     <button id="btnKml" class="secondary" disabled>Télécharger le KML</button>
   </div>
+
+  <h2>Surfaces</h2>
+  <div id="surfaces"><p class="hint">Chargez des parcelles pour voir les surfaces par couleur.</p></div>
 
   <h2>Journal</h2>
   <div id="log"></div>

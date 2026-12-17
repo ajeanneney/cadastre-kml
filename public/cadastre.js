@@ -79,6 +79,30 @@
     return entry.color || (entry.group && groupMap[entry.group]) || defaultColor;
   }
 
+  /**
+   * Surface par couleur. items : [{ entry, feature, color }]
+   * Retourne { groups: [{ color, labels, count, m2, missing }], count, m2, missing } ;
+   * `missing` = nombre de parcelles sans contenance.
+   */
+  function summarize(items, defaultLabel) {
+    const byColor = new Map();
+    let m2 = 0, missing = 0;
+    items.forEach(({ entry, feature, color }) => {
+      if (!byColor.has(color)) byColor.set(color, { color, labels: [], count: 0, m2: 0, missing: 0 });
+      const g = byColor.get(color);
+      const label = entry.group || (entry.color ? entry.color : (defaultLabel || 'Couleur par défaut'));
+      if (!g.labels.includes(label)) g.labels.push(label);
+      g.count++;
+      const c = Number(feature.properties && feature.properties.contenance);
+      if (Number.isFinite(c)) { g.m2 += c; m2 += c; } else { g.missing++; missing++; }
+    });
+    return { groups: [...byColor.values()], count: items.length, m2, missing };
+  }
+
+  function formatHa(m2) {
+    return (m2 / 10000).toLocaleString('fr-FR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + ' ha';
+  }
+
   /** #rrggbb + opacité (0..1) -> aabbggrr (format KML). */
   function hexToKml(hex, opacity) {
     const h = normalizeHex(hex) || '#ff0000';
@@ -156,7 +180,13 @@
     let body = '';
     for (const [g, list] of groups) {
       const pm = list.map(placemark).join('\n');
-      body += g ? `<Folder><name>${esc(g)}</name>\n${pm}\n</Folder>\n` : pm + '\n';
+      if (g) {
+        const s = summarize(list);
+        const desc = `${s.count} parcelle(s) – ${formatHa(s.m2)}`;
+        body += `<Folder><name>${esc(g)}</name><description>${esc(desc)}</description>\n${pm}\n</Folder>\n`;
+      } else {
+        body += pm + '\n';
+      }
     }
 
     let styleXml = '';
@@ -209,7 +239,7 @@
   }
 
   const api = { ID_RE, PALETTE, parseId, normalizeId, departementOf, communeUrl, normalizeHex, parseInput,
-    groupColors, resolveColor, hexToKml, buildKml, fetchCommune, mapLimit, escapeXml: esc };
+    groupColors, resolveColor, summarize, formatHa, hexToKml, buildKml, fetchCommune, mapLimit, escapeXml: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Cadastre = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
