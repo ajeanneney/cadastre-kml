@@ -66,37 +66,52 @@
     return { entries, invalid };
   }
 
+  /** Clé de groupe de couleur : groupe nommé, couleur saisie (#hex) ou couleur par défaut. */
+  function colorKey(entry) {
+    if (entry.group) return 'g:' + entry.group;
+    if (entry.color) return 'c:' + entry.color;
+    return 'd';
+  }
+
+  function keyLabel(key) {
+    if (key === 'd') return 'Couleur par défaut';
+    if (key.startsWith('c:')) return 'Couleur saisie ' + key.slice(2);
+    return key.slice(2);
+  }
+
+  /** Complète `existing` (clé -> couleur) avec une couleur de palette pour chaque nouveau groupe nommé. */
   function groupColors(entries, existing) {
     const map = Object.assign({}, existing || {});
-    let n = Object.keys(map).length;
+    let n = Object.keys(map).filter(k => k.startsWith('g:')).length;
     entries.forEach(e => {
-      if (e.group && !map[e.group]) map[e.group] = PALETTE[n++ % PALETTE.length];
+      const k = colorKey(e);
+      if (e.group && !map[k]) map[k] = PALETTE[n++ % PALETTE.length];
     });
     return map;
   }
 
-  function resolveColor(entry, groupMap, defaultColor) {
-    return entry.color || (entry.group && groupMap[entry.group]) || defaultColor;
+  /** colorMap : clé -> couleur choisie (prioritaire sur la couleur saisie). */
+  function resolveColor(entry, colorMap, defaultColor) {
+    return (colorMap && colorMap[colorKey(entry)]) || entry.color || defaultColor;
   }
 
   /**
-   * Surface par couleur. items : [{ entry, feature, color }]
-   * Retourne { groups: [{ color, labels, count, m2, missing }], count, m2, missing } ;
+   * Surface par groupe de couleur. items : [{ entry, feature, color }]
+   * Retourne { groups: [{ key, label, color, count, m2, missing }], count, m2, missing } ;
    * `missing` = nombre de parcelles sans contenance.
    */
-  function summarize(items, defaultLabel) {
-    const byColor = new Map();
+  function summarize(items) {
+    const byKey = new Map();
     let m2 = 0, missing = 0;
     items.forEach(({ entry, feature, color }) => {
-      if (!byColor.has(color)) byColor.set(color, { color, labels: [], count: 0, m2: 0, missing: 0 });
-      const g = byColor.get(color);
-      const label = entry.group || (entry.color ? entry.color : (defaultLabel || 'Couleur par défaut'));
-      if (!g.labels.includes(label)) g.labels.push(label);
+      const key = colorKey(entry);
+      if (!byKey.has(key)) byKey.set(key, { key, label: keyLabel(key), color, count: 0, m2: 0, missing: 0 });
+      const g = byKey.get(key);
       g.count++;
       const c = Number(feature.properties && feature.properties.contenance);
       if (Number.isFinite(c)) { g.m2 += c; m2 += c; } else { g.missing++; missing++; }
     });
-    return { groups: [...byColor.values()], count: items.length, m2, missing };
+    return { groups: [...byKey.values()], count: items.length, m2, missing };
   }
 
   function formatHa(m2) {
@@ -239,7 +254,7 @@
   }
 
   const api = { ID_RE, PALETTE, parseId, normalizeId, departementOf, communeUrl, normalizeHex, parseInput,
-    groupColors, resolveColor, summarize, formatHa, hexToKml, buildKml, fetchCommune, mapLimit, escapeXml: esc };
+    colorKey, groupColors, resolveColor, summarize, formatHa, hexToKml, buildKml, fetchCommune, mapLimit, escapeXml: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Cadastre = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -6,7 +6,7 @@ Page web statique qui génère un fichier KML coloré de parcelles cadastrales, 
 
 Saisir ou importer (CSV) une parcelle par ligne : `ID`, `ID;#rrggbb` ou `ID;groupe`. L'ID fait 14 caractères, par exemple `712200000A0001` (INSEE + préfixe + section + numéro). Cliquer ensuite sur *Charger & prévisualiser*, puis sur *Télécharger le KML*.
 
-Le tableau *Surfaces* indique, pour chaque couleur, le nombre de parcelles et la surface totale en hectares. La surface est la contenance cadastrale Etalab. Chaque dossier de groupe du KML reprend aussi son nombre de parcelles et sa surface.
+Le tableau *Couleurs et surfaces* indique, pour chaque groupe (groupe nommé, couleur saisie ou couleur par défaut), le nombre de parcelles et la surface totale en hectares. La surface est la contenance cadastrale Etalab. Après la prévisualisation, cliquez sur la couleur d'un groupe pour la modifier : la carte et le KML sont mis à jour. Chaque dossier de groupe du KML reprend aussi son nombre de parcelles et sa surface.
 
 ## Structure
 

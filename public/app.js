@@ -3,7 +3,7 @@
   const C = window.Cadastre;
   const $ = id => document.getElementById(id);
   const cache = new Map(); // `${version}/${insee}` -> Promise<Map>
-  let groupMap = {};
+  let colorMap = {}; // clé de groupe (C.colorKey) -> couleur choisie
   let lastItems = [];
 
   const wmts = layer => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
@@ -33,26 +33,9 @@
     };
   }
 
-  function renderLegend() {
-    const el = $('legend');
-    el.innerHTML = '';
-    Object.keys(groupMap).forEach(g => {
-      const item = document.createElement('div');
-      item.className = 'item';
-      const inp = document.createElement('input');
-      inp.type = 'color';
-      inp.value = groupMap[g];
-      inp.addEventListener('input', () => { groupMap[g] = inp.value; redraw(); });
-      const span = document.createElement('span');
-      span.textContent = g;
-      item.append(inp, span);
-      el.appendChild(item);
-    });
-  }
-
   function colorize() {
     const o = styleOpts();
-    lastItems.forEach(it => { it.color = C.resolveColor(it.entry, groupMap, o.defaultColor); });
+    lastItems.forEach(it => { it.color = C.resolveColor(it.entry, colorMap, o.defaultColor); });
   }
 
   function redraw(fit) {
@@ -68,7 +51,16 @@
         .bindTooltip(it.entry.id).addTo(parcelsLayer);
     });
     if (fit && lastItems.length) map.fitBounds(parcelsLayer.getBounds(), { padding: [20, 20] });
-    renderSurfaces();
+    document.querySelectorAll('#surfaces input[type=color]').forEach(inp => {
+      const it = lastItems.find(i => C.colorKey(i.entry) === inp.dataset.key);
+      if (it && document.activeElement !== inp) inp.value = it.color;
+    });
+  }
+
+  function setGroupColor(key, color) {
+    if (key === 'd') $('defaultColor').value = color;
+    else colorMap[key] = color;
+    redraw(false);
   }
 
   function renderSurfaces() {
@@ -86,15 +78,22 @@
       });
       table.appendChild(tr);
     };
-    row(['', 'Groupe / couleur', 'Parcelles', 'Surface'], 'th');
+    row(['Couleur', 'Groupe', 'Parcelles', 'Surface'], 'th');
     s.groups.forEach(g => {
-      const sw = document.createElement('span');
-      sw.className = 'swatch';
-      sw.style.background = g.color;
-      row([sw, g.labels.join(', '), g.count, C.formatHa(g.m2) + (g.missing ? ' *' : '')]);
+      const sw = document.createElement('input');
+      sw.type = 'color';
+      sw.value = g.color;
+      sw.dataset.key = g.key;
+      sw.title = 'Changer la couleur de ce groupe';
+      sw.addEventListener('input', () => setGroupColor(g.key, sw.value));
+      row([sw, g.label, g.count, C.formatHa(g.m2) + (g.missing ? ' *' : '')]);
     });
     row(['', 'Total', s.count, C.formatHa(s.m2) + (s.missing ? ' *' : '')], 'th');
     el.appendChild(table);
+    const tip = document.createElement('p');
+    tip.className = 'hint';
+    tip.textContent = 'Cliquez sur une couleur pour la modifier. La carte et le KML sont mis à jour.';
+    el.appendChild(tip);
     if (s.missing) {
       const p = document.createElement('p');
       p.className = 'hint';
@@ -122,8 +121,8 @@
       const { entries, invalid } = C.parseInput($('input').value);
       invalid.forEach(x => log(`Ligne ${x.line} invalide : ${x.value}`, 'err'));
       if (!entries.length) { log('Aucune référence valide.', 'err'); return; }
-      groupMap = C.groupColors(entries, Object.fromEntries(Object.entries(groupMap).filter(([g]) => entries.some(e => e.group === g))));
-      renderLegend();
+      const keys = new Set(entries.map(C.colorKey));
+      colorMap = C.groupColors(entries, Object.fromEntries(Object.entries(colorMap).filter(([k]) => keys.has(k))));
 
       const version = $('version').value.trim() || 'latest';
       const communes = [...new Set(entries.map(e => e.insee))];
@@ -149,6 +148,7 @@
       if (missing.length) log(`Introuvables (${missing.length}) : ${missing.join(', ')}`, 'err');
       log(`${lastItems.length} parcelle(s) trouvée(s).`, lastItems.length ? 'ok' : 'err');
       redraw(true);
+      renderSurfaces();
       $('btnKml').disabled = !lastItems.length;
     } catch (e) {
       log('Erreur : ' + e.message, 'err');

@@ -27,11 +27,10 @@
   .hint { font-size: .78rem; color: #555; }
   #log { font-family: monospace; font-size: .78rem; background: #fff; border: 1px solid #ddd; padding: .4rem; max-height: 180px; overflow-y: auto; white-space: pre-wrap; }
   .err { color: #c00; } .ok { color: #070; }
-  #legend .item { display: flex; align-items: center; gap: .4rem; font-size: .85rem; margin: .2rem 0; }
   #surfaces table { width: 100%; border-collapse: collapse; font-size: .82rem; background: #fff; }
   #surfaces th, #surfaces td { border: 1px solid #ddd; padding: .2rem .35rem; text-align: left; }
   #surfaces td:nth-child(3), #surfaces td:nth-child(4), #surfaces th:nth-child(3), #surfaces th:nth-child(4) { text-align: right; white-space: nowrap; }
-  .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #555; vertical-align: middle; }
+  #surfaces input[type=color] { width: 2.2rem; height: 1.4rem; padding: 0; border: 1px solid #888; cursor: pointer; }
   details { font-size: .82rem; margin-top: 1rem; }
 </style>
 </head>
@@ -57,7 +56,6 @@
     <input type="color" id="lineColor" value="#000000">
     <label>Épaisseur <input type="number" id="lineWidth" min="0" max="10" step="0.5" value="2"></label>
   </div>
-  <div id="legend"></div>
 
   <h2>3. Options</h2>
   <label>Millésime Etalab <input type="text" id="version" value="2026-09-01"></label>
@@ -69,8 +67,8 @@
     <button id="btnKml" class="secondary" disabled>Télécharger le KML</button>
   </div>
 
-  <h2>Surfaces</h2>
-  <div id="surfaces"><p class="hint">Chargez des parcelles pour voir les surfaces par couleur.</p></div>
+  <h2>Couleurs et surfaces</h2>
+  <div id="surfaces"><p class="hint">Chargez des parcelles pour voir les surfaces et modifier la couleur de chaque groupe.</p></div>
 
   <h2>Journal</h2>
   <div id="log"></div>
